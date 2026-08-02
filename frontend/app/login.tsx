@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,7 +17,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useToast } from '@/src/components/Toast';
+import { api } from '@/src/api/client';
 import { theme } from '@/src/theme';
+
+type PublicSettings = { app_name: string; tagline: string; logo_data: string | null };
 
 export default function Login() {
   const { login } = useAuth();
@@ -25,6 +29,17 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [settings, setSettings] = useState<PublicSettings>({
+    app_name: 'MeowMail',
+    tagline: 'Purr-sonal letters between two friends',
+    logo_data: null,
+  });
+
+  useEffect(() => {
+    api.get<PublicSettings>('/settings/public')
+      .then(setSettings)
+      .catch(() => {});
+  }, []);
 
   const onSubmit = async () => {
     if (!email || !password) {
@@ -53,10 +68,14 @@ export default function Login() {
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             <Animated.View entering={FadeInDown.duration(500)} style={styles.hero}>
               <View style={styles.logoWrap}>
-                <Text style={styles.logoEmoji}>🐱</Text>
+                {settings.logo_data ? (
+                  <Image source={{ uri: settings.logo_data }} style={styles.logoImage} />
+                ) : (
+                  <Text style={styles.logoEmoji}>🐱</Text>
+                )}
               </View>
-              <Text style={styles.title}>MeowMail</Text>
-              <Text style={styles.subtitle}>Purr-sonal letters between two friends</Text>
+              <Text style={styles.title}>{settings.app_name}</Text>
+              <Text style={styles.subtitle}>{settings.tagline}</Text>
             </Animated.View>
 
             <Animated.View entering={FadeInDown.delay(120).duration(500)} style={styles.card}>
@@ -122,8 +141,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
+    overflow: 'hidden',
     ...theme.shadow.card,
   },
+  logoImage: { width: 92, height: 92, borderRadius: 46 },
   logoEmoji: { fontSize: 52 },
   title: { fontSize: 36, fontWeight: '900', color: '#fff', letterSpacing: 0.5 },
   subtitle: { color: '#fff', opacity: 0.92, marginTop: 6, fontWeight: '600' },

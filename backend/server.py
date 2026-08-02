@@ -612,6 +612,124 @@ async def mark_read(letter_id: str, user=Depends(current_user)):
 
 
 # ------------------------------------------------------------
+# App settings (branding) — public GET, admin PUT
+# ------------------------------------------------------------
+SETTINGS_ID = "meowmail_settings"
+DEFAULT_APP_NAME = "MeowMail"
+DEFAULT_TAGLINE = "Purr-sonal letters between two friends"
+
+
+class SettingsUpdate(BaseModel):
+    app_name: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    tagline: Optional[str] = Field(default=None, max_length=200)
+    logo_data: Optional[str] = Field(default=None, max_length=2_500_000)  # base64 data URI
+
+
+def _settings_out(s: dict) -> dict:
+    return {
+        "app_name": s.get("app_name") or DEFAULT_APP_NAME,
+        "tagline": s.get("tagline") or DEFAULT_TAGLINE,
+        "logo_data": s.get("logo_data"),
+        "updated_at": s["updated_at"].isoformat() if isinstance(s.get("updated_at"), datetime) else s.get("updated_at"),
+    }
+
+
+@api.get("/settings/public")
+async def get_public_settings():
+    s = await db.app_settings.find_one({"id": SETTINGS_ID}, {"_id": 0})
+    if not s:
+        return {"app_name": DEFAULT_APP_NAME, "tagline": DEFAULT_TAGLINE, "logo_data": None, "updated_at": None}
+    return _settings_out(s)
+
+
+@api.put("/settings")
+async def update_settings(body: SettingsUpdate, _admin=Depends(admin_user)):
+    updates: Dict[str, Any] = {"updated_at": now_utc()}
+    if body.app_name is not None:
+        updates["app_name"] = body.app_name.strip()
+    if body.tagline is not None:
+        updates["tagline"] = body.tagline.strip()
+    if body.logo_data is not None:
+        # Empty string means clear the logo
+        updates["logo_data"] = body.logo_data if body.logo_data else None
+    await db.app_settings.update_one(
+        {"id": SETTINGS_ID}, {"$set": updates, "$setOnInsert": {"id": SETTINGS_ID}}, upsert=True
+    )
+    fresh = await db.app_settings.find_one({"id": SETTINGS_ID}, {"_id": 0})
+    return _settings_out(fresh)
+
+
+# ------------------------------------------------------------
+# Admin — user management
+# ------------------------------------------------------------
+@api.get("/admin/users")
+async def admin_list_users(_admin=Depends(admin_user)):
+    cursor = db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", -1)
+    out = []
+    async for u in cursor:
+        out.append({
+            "id": u["id"],
+            "email": u["email"],
+            "display_name": u.get("display_name", ""),
+            "avatar_key": u.get("avatar_key", "cat_1"),
+            "role": u.get("role", "user"),
+            "disabled": u.get("disabled", False),
+            "created_at": u["created_at"].isoformat() if isinstance(u.get("created_at"), datetime) else u.get("created_at"),
+        })
+    return out
+
+
+class AdminUpdateUser(BaseModel):
+    display_name: Optional[str] = Field(default=None, min_length=1, max_length=60)
+    disabled: Optional[bool] = None
+    new_password: Optional[str] = Field(default=None, min_length=6, max_length=200)
+
+
+@api.put("/admin/users/{user_id}")
+async def admin_update_user(user_id: str, body: AdminUpdateUser, _admin=Depends(admin_user)):
+    target = await db.users.find_one({"id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    updates: Dict[str, Any] = {}
+    if body.display_name is not None:
+        updates["display_name"] = body.display_name.strip()
+    if body.disabled is not None:
+        if target.get("role") == "admin" and body.disabled:
+            raise HTTPException(status_code=400, detail="Cannot disable an admin")
+        updates["disabled"] = body.disabled
+    if body.new_password is not None:
+        updates["password_hash"] = password_hash.hash(body.new_password)
+    if updates:
+        await db.users.update_one({"id": user_id}, {"$set": updates})
+    fresh = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    return {
+        "id": fresh["id"],
+        "email": fresh["email"],
+        "display_name": fresh.get("display_name", ""),
+        "avatar_key": fresh.get("avatar_key", "cat_1"),
+        "role": fresh.get("role", "user"),
+        "disabled": fresh.get("disabled", False),
+    }
+
+
+@api.delete("/admin/users/{user_id}")
+async def admin_delete_user(user_id: str, admin=Depends(admin_user)):
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="You cannot delete yourself")
+    target = await db.users.find_one({"id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    if target.get("role") == "admin":
+        raise HTTPException(status_code=400, detail="Cannot delete another admin")
+    await db.users.delete_one({"id": user_id})
+    # Clean up connections and drafts (leave sent letters intact for the other side)
+    await db.connections.delete_many({"$or": [{"user_one_id": user_id}, {"user_two_id": user_id}]})
+    await db.invitations.delete_many({"created_by": user_id})
+    await db.letters.delete_many({"sender_id": user_id, "status": "draft"})
+    return {"ok": True}
+
+
+# ------------------------------------------------------------
 # Health
 # ------------------------------------------------------------
 @api.get("/")
@@ -627,6 +745,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ------------------------------------------------------------
+# Admin panel (static HTML) — served under /api so k8s ingress routes it
+# ------------------------------------------------------------
+from fastapi.responses import FileResponse
+
+ADMIN_HTML_PATH = ROOT_DIR / "admin_panel.html"
+
+
+@app.get("/api/admin/panel", include_in_schema=False)
+async def admin_page():
+    return FileResponse(str(ADMIN_HTML_PATH), media_type="text/html")
+
+
+@app.get("/api/admin/panel/", include_in_schema=False)
+async def admin_page_slash():
+    return FileResponse(str(ADMIN_HTML_PATH), media_type="text/html")
 
 
 # ------------------------------------------------------------

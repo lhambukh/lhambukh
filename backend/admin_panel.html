@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MeowMail Admin Panel</title>
+<style>
+  :root {
+    --brand: #3A86FF;
+    --brand2: #06D6A0;
+    --accent: #FFD166;
+    --bg: #FDFBF7;
+    --surface: #FFFFFF;
+    --border: #E5E7EB;
+    --text: #111827;
+    --muted: #6B7280;
+    --danger: #EF4444;
+    --success: #10B981;
+    --warning: #F59E0B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Nunito, sans-serif;
+    background: linear-gradient(135deg, #FFD166 0%, #06D6A0 50%, #3A86FF 100%);
+    min-height: 100vh; color: var(--text); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px; }
+  .card { background: var(--surface); border-radius: 24px; padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.08); margin-bottom: 20px; }
+  h1 { margin: 0 0 4px; font-size: 28px; font-weight: 900; }
+  h2 { margin: 0 0 16px; font-size: 20px; font-weight: 900; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-weight: 600; }
+  .brand-header { display:flex; align-items:center; gap: 14px; margin-bottom: 12px; }
+  .brand-header .logo { width: 56px; height: 56px; border-radius: 28px; background: var(--accent);
+    display:flex; align-items:center; justify-content:center; font-size: 30px; overflow: hidden; }
+  .brand-header .logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 28px; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 640px) { .row-2 { grid-template-columns: 1fr 1fr; } }
+  label { display:block; font-weight: 800; margin-bottom: 6px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; }
+  input[type="text"], input[type="email"], input[type="password"], textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 15px;
+    background: #F3F4F6; color: var(--text); outline: none; font-family: inherit;
+  }
+  input:focus, textarea:focus { border-color: var(--brand); background: #fff; }
+  textarea { min-height: 72px; resize: vertical; }
+  button { border: 0; border-radius: 999px; padding: 12px 18px; font-weight: 800; cursor: pointer;
+    font-size: 14px; background: var(--brand); color: #fff; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: #fff; color: var(--brand); border: 2px solid var(--brand); }
+  button.danger { background: var(--danger); }
+  button.warning { background: var(--warning); }
+  button.success { background: var(--success); }
+  button.small { padding: 8px 12px; font-size: 12px; }
+  .flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .toast-host { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 99; display: flex; flex-direction: column; gap: 8px; }
+  .toast { padding: 12px 18px; border-radius: 999px; color: #fff; font-weight: 800; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .toast.error { background: var(--danger); }
+  .toast.success { background: var(--success); }
+  .toast.info { background: var(--text); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.4px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
+  .badge.admin { background: var(--brand); }
+  .badge.user { background: var(--brand2); color: #111; }
+  .badge.disabled { background: var(--muted); }
+  .logo-preview { width: 96px; height: 96px; border-radius: 48px; background: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 52px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .logo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 48px; }
+  .hidden { display: none !important; }
+  .link { color: var(--brand); font-weight: 800; cursor: pointer; text-decoration: underline; }
+  .center-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+  .login-card { max-width: 420px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="toasts" class="toast-host"></div>
+
+<!-- LOGIN VIEW -->
+<div id="loginView" class="center-screen">
+  <div class="card login-card">
+    <div class="brand-header">
+      <div class="logo">🐱</div>
+      <div>
+        <h1>MeowMail Admin</h1>
+        <p class="sub">Sign in with your admin account</p>
+      </div>
+    </div>
+    <label>Email</label>
+    <input id="loginEmail" type="email" placeholder="admin@meowmail.com" autocomplete="username" />
+    <div style="height:12px"></div>
+    <label>Password</label>
+    <input id="loginPw" type="password" placeholder="••••••••" autocomplete="current-password" />
+    <div style="height:16px"></div>
+    <button id="loginBtn" style="width:100%">🐾 Sign in</button>
+    <p class="sub" style="margin-top:12px; font-size:12px; text-align:center;">Only admin accounts can sign in here.</p>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="dashView" class="wrap hidden">
+
+  <div class="card">
+    <div class="flex between">
+      <div class="brand-header">
+        <div class="logo" id="headerLogo">🐱</div>
+        <div>
+          <h1 id="headerName">MeowMail Admin</h1>
+          <p class="sub" id="headerWho">Signed in</p>
+        </div>
+      </div>
+      <button class="secondary" id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <!-- App Settings -->
+  <div class="card">
+    <h2>🎨 App Branding</h2>
+    <p class="sub">These values show on the mobile login screen. Change them any time.</p>
+    <div class="row row-2" style="align-items: start;">
+      <div>
+        <label>App name</label>
+        <input id="setName" type="text" placeholder="MeowMail" maxlength="40" />
+        <div style="height:12px"></div>
+        <label>Tagline / description</label>
+        <textarea id="setTagline" placeholder="Purr-sonal letters between two friends" maxlength="200"></textarea>
+        <div style="height:12px"></div>
+        <label>Logo image (max 2MB, PNG/JPG)</label>
+        <input id="setLogo" type="file" accept="image/png,image/jpeg,image/webp" />
+        <div class="flex" style="margin-top: 8px; gap: 8px;">
+          <button class="small danger" id="clearLogoBtn" type="button">Remove logo</button>
+          <span class="sub" style="font-size:12px; margin:0;">Leave empty to keep the current logo.</span>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <label>Preview</label>
+        <div style="display:flex; flex-direction: column; align-items:center; gap: 10px; margin-top: 8px;">
+          <div class="logo-preview" id="logoPreview">🐱</div>
+          <div style="font-weight: 900; font-size: 22px;" id="namePreview">MeowMail</div>
+          <div class="sub" style="text-align:center; margin:0;" id="taglinePreview">Purr-sonal letters between two friends</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:16px"></div>
+    <button id="saveSettingsBtn">💾 Save branding</button>
+  </div>
+
+  <!-- Register user -->
+  <div class="card">
+    <h2>➕ Register new user account</h2>
+    <p class="sub">Only you can add accounts. New users can log in immediately on the mobile app.</p>
+    <div class="row row-2">
+      <div>
+        <label>Display name</label>
+        <input id="regName" type="text" placeholder="Alice Whiskers" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="regEmail" type="email" placeholder="alice@example.com" />
+      </div>
+    </div>
+    <div style="height:12px"></div>
+    <label>Password (6+ characters)</label>
+    <input id="regPw" type="text" placeholder="Something purr-fect" />
+    <div style="height:16px"></div>
+    <button id="registerBtn">Create user</button>
+  </div>
+
+  <!-- User list -->
+  <div class="card">
+    <div class="flex between">
+      <h2 style="margin:0">👥 Users</h2>
+      <button class="secondary small" id="refreshUsersBtn">↻ Refresh</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="usersBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  const API = '/api';
+  const TOKEN_KEY = 'meowmail_admin_token';
+
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg, kind='info') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.textContent = (kind === 'success' ? '😻 ' : kind === 'error' ? '🙀 ' : '🐾 ') + msg;
+    $('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY); }
+  function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
+
+  async function req(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    const token = getToken();
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(API + path, { ...opts, headers });
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const msg = (data && (data.detail || data.message)) || ('Request failed (' + res.status + ')');
+      throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    }
+    return data;
+  }
+
+  let currentUser = null;
+  let currentSettings = { app_name: 'MeowMail', tagline: 'Purr-sonal letters between two friends', logo_data: null };
+
+  function showLogin() {
+    $('loginView').classList.remove('hidden');
+    $('dashView').classList.add('hidden');
+  }
+  function showDash() {
+    $('loginView').classList.add('hidden');
+    $('dashView').classList.remove('hidden');
+  }
+
+  function renderPreview() {
+    $('namePreview').textContent = currentSettings.app_name || 'MeowMail';
+    $('taglinePreview').textContent = currentSettings.tagline || '';
+    const holders = [$('logoPreview'), $('headerLogo')];
+    holders.forEach(h => {
+      h.innerHTML = '';
+      if (currentSettings.logo_data) {
+        const img = document.createElement('img');
+        img.src = currentSettings.logo_data;
+        h.appendChild(img);
+      } else {
+        h.textContent = '🐱';
+      }
+    });
+    $('headerName').textContent = (currentSettings.app_name || 'MeowMail') + ' Admin';
+    $('setName').value = currentSettings.app_name || '';
+    $('setTagline').value = currentSettings.tagline || '';
+  }
+
+  async function loadSettings() {
+    try {
+      const s = await req('/settings/public');
+      currentSettings = s;
+      renderPreview();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  async function loadMe() {
+    const me = await req('/auth/me');
+    currentUser = me;
+    if (me.role !== 'admin') throw new Error('Not an admin account');
+    $('headerWho').textContent = 'Signed in as ' + me.email;
+  }
+
+  async function loadUsers() {
+    try {
+      const users = await req('/admin/users');
+      const tbody = $('usersBody');
+      tbody.innerHTML = '';
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No users yet.</td></tr>';
+        return;
+      }
+      for (const u of users) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(u.display_name)}</strong></td>
+          <td>${escapeHtml(u.email)}</td>
+          <td><span class="badge ${u.role === 'admin' ? 'admin' : 'user'}">${u.role}</span></td>
+          <td>${u.disabled ? '<span class="badge disabled">disabled</span>' : '<span class="badge user">active</span>'}</td>
+          <td class="flex" style="gap:6px;">
+            ${u.role !== 'admin' ? `<button class="small warning" data-action="reset" data-id="${u.id}" data-email="${escapeHtml(u.email)}">Reset pw</button>` : ''}
+            ${u.role !== 'admin' ? `<button class="small ${u.disabled ? 'success' : 'secondary'}" data-action="toggle" data-id="${u.id}" data-disabled="${u.disabled}">${u.disabled ? 'Enable' : 'Disable'}</button>` : ''}
+            ${u.role !== 'admin' ? `<button class="small danger" data-action="delete" data-id="${u.id}" data-email="${escapeHtml(u.email)}">Delete</button>` : ''}
+          </td>`;
+        tbody.appendChild(tr);
+      }
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+  async function bootstrap() {
+    if (!getToken()) { showLogin(); return; }
+    try {
+      await loadMe();
+      await loadSettings();
+      await loadUsers();
+      showDash();
+    } catch (e) {
+      setToken(null);
+      toast(e.message || 'Please sign in again', 'error');
+      showLogin();
+    }
+  }
+
+  // ---- Login ----
+  $('loginBtn').addEventListener('click', async () => {
+    const email = $('loginEmail').value.trim();
+    const password = $('loginPw').value;
+    if (!email || !password) { toast('Enter email and password', 'error'); return; }
+    $('loginBtn').disabled = true;
+    try {
+      const res = await req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      if (res.user.role !== 'admin') throw new Error('This account is not an admin');
+      setToken(res.access_token);
+      toast('Welcome back!', 'success');
+      await bootstrap();
+    } catch (e) { toast(e.message, 'error'); }
+    finally { $('loginBtn').disabled = false; }
+  });
+
+  $('logoutBtn').addEventListener('click', () => { setToken(null); toast('Signed out', 'info'); showLogin(); });
+
+  // ---- Settings ----
+  $('setName').addEventListener('input', (e) => { currentSettings.app_name = e.target.value; renderPreview(); });
+  $('setTagline').addEventListener('input', (e) => { currentSettings.tagline = e.target.value; renderPreview(); });
+
+  $('setLogo').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { toast('Image too big (max 2MB)', 'error'); e.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      currentSettings.logo_data = reader.result;
+      renderPreview();
+      toast('Logo previewed — click Save to apply', 'info');
+    };
+    reader.readAsDataURL(f);
+  });
+
+  $('clearLogoBtn').addEventListener('click', () => {
+    currentSettings.logo_data = null;
+    $('setLogo').value = '';
+    renderPreview();
+    toast('Logo cleared — click Save to apply', 'info');
+  });
+
+  $('saveSettingsBtn').addEventListener('click', async () => {
+    try {
+      const body = {
+        app_name: $('setName').value.trim() || 'MeowMail',
+        tagline: $('setTagline').value.trim(),
+        logo_data: currentSettings.logo_data ?? '',
+      };
+      const s = await req('/settings', { method: 'PUT', body: JSON.stringify(body) });
+      currentSettings = s;
+      renderPreview();
+      toast('Branding saved! The mobile app will pick it up.', 'success');
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  // ---- Register ----
+  $('registerBtn').addEventListener('click', async () => {
+    const display_name = $('regName').value.trim();
+    const email = $('regEmail').value.trim();
+    const password = $('regPw').value;
+    if (!display_name || !email || password.length < 6) {
+      toast('Fill all fields (password 6+ chars)', 'error'); return;
+    }
+    try {
+      await req('/auth/register', { method: 'POST', body: JSON.stringify({ display_name, email, password }) });
+      toast('User created 😻', 'success');
+      $('regName').value = ''; $('regEmail').value = ''; $('regPw').value = '';
+      loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  // ---- User table actions ----
+  $('refreshUsersBtn').addEventListener('click', loadUsers);
+  $('usersBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    try {
+      if (action === 'delete') {
+        if (!confirm('Delete user ' + btn.dataset.email + '? Their drafts and connections will be removed.')) return;
+        await req('/admin/users/' + id, { method: 'DELETE' });
+        toast('User deleted', 'success');
+      } else if (action === 'toggle') {
+        const disabled = btn.dataset.disabled === 'true';
+        await req('/admin/users/' + id, { method: 'PUT', body: JSON.stringify({ disabled: !disabled }) });
+        toast('User ' + (!disabled ? 'disabled' : 'enabled'), 'success');
+      } else if (action === 'reset') {
+        const newPw = prompt('Enter a new password for ' + btn.dataset.email + ' (6+ chars):');
+        if (!newPw) return;
+        if (newPw.length < 6) { toast('Password too short', 'error'); return; }
+        await req('/admin/users/' + id, { method: 'PUT', body: JSON.stringify({ new_password: newPw }) });
+        toast('Password reset', 'success');
+      }
+      loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  bootstrap();
+})();
+</script>
+</body>
+</html>
