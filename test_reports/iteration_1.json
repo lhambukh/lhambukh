@@ -1,0 +1,44 @@
+{
+  "summary": "MeowMail MVP first pass. Backend: 23/23 pytest cases pass (auth, invitations, connections, letters CRUD + authorization). Fixed one CRITICAL backend bug: /api/invitations/accept crashed with 500 due to offset-naive vs offset-aware datetime comparison on inv.expires_at (Mongo strips tzinfo). Frontend: Login as Alice/Bob, inbox filters (All/Unread/Received/Drafts), compose (recipient select, title, greeting, add-text block, closing, signature, save-draft toast, send + redirect to Sent), Sent tab, Profile (generate/copy/cancel invite, edit display name via modal, avatar change, both persist across reload), logout, Bob inbox showing Alice's letter, opening letter (reader with content + reader-back + reply-btn) — all work end-to-end. Minor Expo Router config: '_layout.tsx' declares child routes 'drafts' and 'invite' that no longer exist in the (tabs) group, producing repeated 'Too many screens defined. Route \"drafts\" is extraneous' / 'Route \"invite\" is extraneous' warnings — cosmetic but should be cleaned up. React Native web deprecation warnings for 'shadow*' style props and 'pointerEvents' prop (from RN 0.74+): non-blocking. No red screens, no API errors after fix.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/invitations/accept", "issue": "FIXED during this pass. Mongo returns naive datetime for expires_at; comparing against tz-aware now_utc() raised TypeError -> HTTP 500 on every valid accept. Patched server.py to attach UTC tzinfo if missing before comparison."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "compose", "issues": ["Recipient chips show all connections including test-created ones; consider labeling with avatar_key to disambiguate when multiple friends exist."]}
+    ],
+    "react_native_issues": [
+      {"component": "app/(tabs)/_layout.tsx", "issue": "Expo Router warning: 'Too many screens defined. Route \"drafts\" is extraneous' and same for 'invite'. Layout registers Tabs.Screen entries for routes that were moved out of the (tabs) group. Remove the two extraneous <Tabs.Screen name=\"drafts\" /> and <Tabs.Screen name=\"invite\" /> declarations (or add the corresponding files) in /app/frontend/app/(tabs)/_layout.tsx."},
+      {"component": "React Native Web styles", "issue": "Console warnings: '\"shadow*\" style props are deprecated. Use \"boxShadow\"' and 'props.pointerEvents is deprecated. Use style.pointerEvents'. Sweep StyleSheet.create blocks and replace shadowColor/shadowOffset/shadowOpacity/shadowRadius with boxShadow on web-facing components, and move pointerEvents from prop to style."}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_meowmail_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Remove stale <Tabs.Screen name=\"drafts\" /> and <Tabs.Screen name=\"invite\" /> entries in /app/frontend/app/(tabs)/_layout.tsx to eliminate Expo Router warnings.",
+    "Replace deprecated shadow* style props with boxShadow and move pointerEvents prop into style across React Native components (cards, buttons, modals).",
+    "Consider persisting the datetime-tz fix pattern globally: any code path reading datetimes from Mongo should normalize to UTC-aware before comparing with now_utc(). Currently only accept_invitation was affected but same idiom exists conceptually for future expiration checks.",
+    "(Optional) Show recipient display_name + avatar in compose recipient chips to distinguish testing-created connections."
+  ],
+  "critical_code_review_comments": [
+    "server.py mixes tz-aware writes (now_utc) with implicit naive reads from Motor; add a small helper _as_utc(dt) to normalize whenever comparing to now_utc().",
+    "Register endpoint returns 201 but uses default FastAPI JSON serialization; explicitly excluding _id via public_user() is correct.",
+    "Frontend uses process.env.EXPO_PUBLIC_BACKEND_URL correctly and testIDs are consistent for interactive elements.",
+    "server.py is ~700 lines; still manageable, but if letters domain grows further consider splitting into routers/{auth,invitations,letters}.py."
+  ],
+  "updated_files": [
+    "/app/backend/server.py (fixed offset-naive datetime comparison in accept_invitation)",
+    "/app/backend/tests/test_meowmail_api.py (new test suite, 23 tests)",
+    "/app/test_reports/pytest/pytest_results.xml (JUnit output)"
+  ],
+  "success_rate": {"backend": "100% (23/23)", "frontend": "100% of listed flows verified"},
+  "seed_data_creation": "During testing, several TEST_ prefixed users were created via admin registration (testinv_*, testunc_*, testtp_*) and one connection Alice<->TEST Invitee accepted via invitation flow. These live records persist in Mongo but are inert (unused by real users) and clearly prefixed. Also created a few TEST-titled draft/sent letters between Alice and Bob.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend base URL: EXPO_PUBLIC_BACKEND_URL from /app/frontend/.env (https://letter-box-1.preview.emergentagent.com). All 23 pytest cases in /app/backend/tests/test_meowmail_api.py pass. Test users prefixed TEST_ exist in DB from this run. Compose recipient picker now surfaces multiple friends (Bob + TEST Invitee) — pick by data-testid=recipient-<userId> from GET /api/connections/mine. Profile screen: name-input & avatar-choice-* live inside modals opened via edit-name-btn and profile-avatar-btn respectively (NOT directly on profile page).",
+  "rca_of_issue": "Bug: POST /api/invitations/accept -> 500 Internal Server Error whenever a real (non-self) accept was attempted. RCA: In accept_invitation, the code `if inv.get('expires_at') and inv['expires_at'] < now_utc():` compared a naive datetime returned by Motor/PyMongo (Mongo BSON dates come back without tzinfo by default) against `datetime.now(timezone.utc)` which is tz-aware. Python raises `TypeError: can't compare offset-naive and offset-aware datetimes`. Repro: (1) POST /api/invitations as Alice, (2) POST /api/invitations/accept as Bob with that code -> 500. Fix: normalize the read value to UTC-aware before comparison. Verified: all 23 tests including new test_invite_accept_by_other_user pass after fix."
+}
