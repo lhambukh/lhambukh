@@ -21,7 +21,7 @@ function Gate() {
   useEffect(() => {
     if (loading) return;
     const first = segments[0];
-    const inAuthGroup = first === '(tabs)' || first === 'letters' || first === 'drafts' || first === 'invite';
+    const inAuthGroup = first === '(tabs)' || first === 'letters';
     if (!user && inAuthGroup) {
       router.replace('/login');
     } else if (user && (first === 'login' || first === undefined || first === 'index')) {
@@ -44,8 +44,6 @@ function Gate() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="letters/[id]" options={{ presentation: 'card' }} />
       <Stack.Screen name="letters/compose" options={{ presentation: 'card' }} />
-      <Stack.Screen name="drafts" />
-      <Stack.Screen name="invite" />
     </Stack>
   );
 }
