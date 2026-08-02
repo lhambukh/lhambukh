@@ -1,0 +1,179 @@
+{
+  "app_name": "MeowMail",
+  "personality": "4. Tactile / Playful LIGHT",
+  "personality_one_liner": "A friendly, touchable, and slightly humorous digital mailbox built around soft rounded shapes and a vibrant yellow-green-blue palette.",
+  "color": {
+    "surface": "#FDFBF7",
+    "onSurface": "#111827",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#111827",
+    "surfaceTertiary": "#F3F4F6",
+    "onSurfaceTertiary": "#374151",
+    "surfaceInverse": "#111827",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#FFD166",
+    "brandPrimary": "#3A86FF",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#06D6A0",
+    "onBrandSecondary": "#111827",
+    "brandTertiary": "#FFD166",
+    "onBrandTertiary": "#111827",
+    "success": "#10B981",
+    "onSuccess": "#FFFFFF",
+    "warning": "#F59E0B",
+    "onWarning": "#FFFFFF",
+    "error": "#EF4444",
+    "onError": "#FFFFFF",
+    "info": "#3A86FF",
+    "onInfo": "#FFFFFF",
+    "border": "#E5E7EB",
+    "borderStrong": "#D1D5DB",
+    "divider": "#F3F4F6",
+    "paperYellow": "#FFF9C4",
+    "paperGreen": "#E8F5E9",
+    "paperBlue": "#E3F2FD",
+    "paperCream": "#FFF3E0",
+    "paperPink": "#FCE4EC"
+  },
+  "typography": {
+    "displayFontFamily": "Nunito",
+    "textFontFamily": "Nunito",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous spacing. Use md/lg for internal card padding, xl for section breathing room. Keep touchable areas large.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 8,
+    "md": 16,
+    "lg": 24,
+    "pill": 999
+  },
+  "shadow_tier": "2",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Bottom tab bar over scrolling content",
+      "Sticky headers in the inbox",
+      "Floating action buttons (FAB) with brand tint"
+    ],
+    "dont's": [
+      "Do not use glass on letter cards or message blocks - they should feel like solid paper objects"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "haptics": {
+    "events": {
+      "tab_press": "light",
+      "letter_open": "medium",
+      "send_letter": "success",
+      "button_press": "light"
+    }
+  },
+  "screens": [
+    {
+      "name": "Login",
+      "purpose": "Secure entry with a playful greeting.",
+      "states": {
+        "loading": "Spinner with 'Waking up the cats...'",
+        "empty": "N/A",
+        "error": "Standard error toast"
+      },
+      "layout": "Centered playful logo/illustration, stacked input fields with pill shapes, chunky sticky primary button at the bottom."
+    },
+    {
+      "name": "Inbox",
+      "purpose": "List of received letters with unread status.",
+      "states": {
+        "loading": "Skeleton letter cards",
+        "empty": "Peeking kitten illustration + 'No letters yet! Meow!' + 'Share Invitation Code' CTA",
+        "error": "Error message with retry button"
+      },
+      "layout": "Top segmented control (All/Unread) using pill shapes. Vertical list of chunky letter cards with sender avatar overlapping the corner. Unread letters have a brandPrimary dot."
+    },
+    {
+      "name": "Letter Composer",
+      "purpose": "Block-based editor to write and format digital letters.",
+      "states": {
+        "loading": "N/A",
+        "empty": "Blank paper view with a 'Tap to add text or image' placeholder",
+        "error": "Error saving draft"
+      },
+      "layout": "Full-screen editor with a paper-textured background. A sticky bottom toolbar for adding blocks (Text, Image, Layout, Theme). Header contains 'Send' CTA."
+    },
+    {
+      "name": "Letter Reader",
+      "purpose": "Immersive reading experience with envelope opening animation.",
+      "states": {
+        "loading": "Closed envelope on screen",
+        "empty": "N/A",
+        "error": "Failed to load letter contents"
+      },
+      "layout": "Starts with an envelope graphic that opens (via reanimated). Fades into the full-screen letter on chosen paper background. 'Reply' FAB at the bottom."
+    },
+    {
+      "name": "Profile",
+      "purpose": "Manage identity, avatar, and connection code.",
+      "states": {
+        "loading": "Skeleton rows",
+        "empty": "N/A",
+        "error": "Error loading profile"
+      },
+      "layout": "Large rounded avatar at top, overlapping a colorful banner. Chunky settings rows inside rounded surfaceSecondary containers."
+    }
+  ],
+  "images": {
+    "avatar_cat_1": {
+      "url": "https://images.unsplash.com/photo-1739513261096-b699d9a1e9f3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwyfHxjdXRlJTIwY2F0JTIwYXZhdGFyJTIwaWxsdXN0cmF0aW9ufGVufDB8fHx8MTc4NTYzNDQyNHww&ixlib=rb-4.1.0&q=85",
+      "alt": "White cat with purple ribbon"
+    },
+    "avatar_cat_2": {
+      "url": "https://images.unsplash.com/photo-1739513276707-04fb7eee06d1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwxfHxjdXRlJTIwY2F0JTIwYXZhdGFyJTIwaWxsdXN0cmF0aW9ufGVufDB8fHx8MTc4NTYzNDQyNHww&ixlib=rb-4.1.0&q=85",
+      "alt": "White cat on a cloud"
+    },
+    "empty_state_cat": {
+      "url": "https://images.unsplash.com/photo-1785146316536-528f1e69ada7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzl8MHwxfHNlYXJjaHwyfHxmdW5ueSUyMGN1dGUlMjBraXR0ZW4lMjBwZWVraW5nfGVufDB8fHx8MTc4NTYzNDQyNHww&ixlib=rb-4.1.0&q=85",
+      "alt": "Curious cat peeking over a surface"
+    },
+    "paper_texture": {
+      "url": "https://images.unsplash.com/photo-1615800098779-1be32e60cca3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NjV8MHwxfHNlYXJjaHwzfHxzb2Z0JTIwcGFzdGVsJTIwcGFwZXIlMjB0ZXh0dXJlJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3ODU2MzQ0MjR8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Soft white paper texture"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the Tactile/Playful LIGHT personality. The UI must feel soft and chunky (use md/lg/pill border radii).",
+    "Use the exact brand palette specified for the playful tone: Blue (#3A86FF), Green (#06D6A0), and Yellow (#FFD166) across interactive elements and active states.",
+    "For the Letter Composer, load standard playful web fonts (Caveat, Dancing Script, Nunito, Inter) for text block formatting.",
+    "Implement an envelope opening animation in Letter Reader using react-native-reanimated. The letter should physically seem to come out of the envelope.",
+    "Use the provided hex codes for 'Paper Themes' inside the Composer/Reader (paperYellow, paperGreen, paperBlue, paperPink, paperCream). Overlay the paper_texture image on these colors at ~20% opacity using absolute positioning to give it a physical feel.",
+    "Include playful cat-themed toasts like 'Your letter has been delivered! Meow!' using standard Toast APIs but customized visually.",
+    "The Compose FAB should be oversized and pill-shaped or large circular, using brandPrimary tint and glassmorphism.",
+    "Layout observation: Inbox UI should have rounded cards, avatars that pop out slightly, and clear unread dot indicators."
+  ]
+}
